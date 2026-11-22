@@ -103,7 +103,10 @@
       page_path: path,
       send_to: GA,
     });
-    if (typeof window.clarity === "function") window.clarity("set", "ruta", path);
+    if (typeof window.clarity === "function") {
+      window.clarity("set", "ruta", path);
+      tagMetaVisit();
+    }
     window.fbq("track", "PageView");
     if ((window.location.pathname || "").indexOf("/terra/estado") === 0) {
       window.fbq("track", "ViewContent", {
@@ -112,6 +115,23 @@
         content_type: "product_group",
       });
     }
+  }
+
+  function isMetaVisit() {
+    var search = (window.location.search || "").toLowerCase();
+    var ref = "";
+    try {
+      ref = (document.referrer || "").toLowerCase();
+    } catch (e) {}
+    if (/(?:^|[?&])(fbclid|igshid)=/.test(search)) return true;
+    if (/[?&]utm_source=(facebook|fb|instagram|ig|meta)(?:&|$)/.test(search)) return true;
+    return /facebook\.|fb\.com|instagram\.|fb\.me/.test(ref);
+  }
+
+  function tagMetaVisit() {
+    if (!isMetaVisit() || typeof window.clarity !== "function") return;
+    window.clarity("set", "canal", "meta");
+    window.clarity("upgrade", "meta");
   }
 
   function enableTracking() {

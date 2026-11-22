@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-async function boot(dismissed = false, pathname = "/", href = "") {
+async function boot(dismissed = false, pathname = "/", href = "", search = "") {
   const code = await readFile(new URL("../../../public/consent.js", import.meta.url), "utf8");
   const scripts: string[] = [];
   const store = new Map<string, string>();
@@ -17,6 +17,7 @@ async function boot(dismissed = false, pathname = "/", href = "") {
   };
   const document = {
     title: "TERRA",
+    referrer: "",
     head: { appendChild(node: { src?: string }) { if (node.src) scripts.push(node.src); } },
     createElement: () => ({ async: false, src: "" }),
     getElementsByTagName: () => [scriptNode],
@@ -25,7 +26,7 @@ async function boot(dismissed = false, pathname = "/", href = "") {
     document,
     location: {
       pathname,
-      search: "",
+      search,
       hostname: "",
       href: href || "https://www.terraformings.co" + pathname,
       reload() {},
@@ -107,6 +108,20 @@ test("entrar al cotizador detiene la medición que ya estaba activa", async () =
   visit.window.location.href = "https://www.terraformings.co/terra/cotizador/parametros";
   visit.window.TerraConsent.trackPage();
   assert.equal(queued(visit.window.dataLayer, "page_view").length, 1);
+});
+
+test("una visita con fbclid queda etiquetada como meta en clarity", async () => {
+  const visit = await boot(false, "/terra", "https://www.terraformings.co/terra?fbclid=IwAR0", "?fbclid=IwAR0");
+  const tags = [...(visit.window.clarity?.q ?? [])].filter((entry) => entry[0] === "set" && entry[1] === "canal");
+  assert.deepEqual(tags.map((entry) => [...entry]), [["set", "canal", "meta"]]);
+  const upgraded = [...(visit.window.clarity?.q ?? [])].some((entry) => entry[0] === "upgrade" && entry[1] === "meta");
+  assert.equal(upgraded, true);
+});
+
+test("una visita directa no se etiqueta como meta", async () => {
+  const visit = await boot();
+  const tags = [...(visit.window.clarity?.q ?? [])].filter((entry) => entry[0] === "set" && entry[1] === "canal");
+  assert.equal(tags.length, 0);
 });
 
 test("una url de vista previa con vercel no carga medición externa", async () => {
