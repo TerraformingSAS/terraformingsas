@@ -10,6 +10,8 @@ import {
 } from "@/lib/terra/campaign";
 import { TERRA_COPY, TERRA_PROJECT } from "@/lib/terra/commercial";
 import { normalizeLotId } from "@/lib/terra/lots";
+import { captureReferral, NO_REFERRAL, readReferral, referralStorage } from "@/lib/terra/referral";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 type Lead = {
@@ -17,7 +19,7 @@ type Lead = {
   whatsapp: string;
   correo: string;
   lote_interes: string;
-  referido_por: string;
+  como_nos_conociste: string;
 };
 
 const initial: Lead = {
@@ -25,7 +27,7 @@ const initial: Lead = {
   whatsapp: "",
   correo: "",
   lote_interes: "",
-  referido_por: "",
+  como_nos_conociste: "",
 };
 
 const baseInput =
@@ -38,6 +40,8 @@ function lotFromLocation(): string {
 }
 
 export function TerraLeadForm({ compact = false }: { compact?: boolean }) {
+  const search = useRouterState({ select: (state) => state.location.searchStr });
+  const [referral, setReferral] = useState(NO_REFERRAL);
   const [values, setValues] = useState<Lead>(initial);
   const [consent, setConsent] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
@@ -46,6 +50,10 @@ export function TerraLeadForm({ compact = false }: { compact?: boolean }) {
   const [feedback, setFeedback] = useState("");
   const [sent, setSent] = useState(false);
   const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    setReferral(captureReferral(search, referralStorage()));
+  }, [search]);
 
   useEffect(() => {
     const lote = lotFromLocation();
@@ -108,7 +116,11 @@ export function TerraLeadForm({ compact = false }: { compact?: boolean }) {
     data.set("whatsapp", whatsapp);
     data.set("email", correo || "No informado");
     data.set("lote_interes", lote || "No informado");
-    data.set("referido_por", values.referido_por.trim() || "No informado");
+    const storage = referralStorage();
+    const currentReferral = storage ? readReferral(storage) : referral;
+    setReferral(currentReferral);
+    data.set("referido_por", currentReferral);
+    data.set("como_nos_conociste", values.como_nos_conociste.trim() || "No informado");
     data.set("autorizacion_tratamiento_datos", "Sí, autorización expresa");
     data.set(
       "texto_autorizacion",
@@ -170,6 +182,7 @@ export function TerraLeadForm({ compact = false }: { compact?: boolean }) {
         className={compact ? "space-y-2.5 px-4 py-4" : "space-y-3 px-4 py-5 sm:px-6"}
         onFocus={markFormStart}
       >
+        <input type="hidden" name="referido_por" value={referral} hidden />
         <div>
           <label className="mb-1 block text-xs font-semibold" htmlFor="terra-nombre">
             Nombre *
@@ -247,13 +260,13 @@ export function TerraLeadForm({ compact = false }: { compact?: boolean }) {
           </label>
           <input
             id="terra-referido-por"
-            name="referido_por"
+            name="como_nos_conociste"
             type="text"
             autoComplete="off"
             className={baseInput}
             placeholder="Instagram, un referido, visita al predio…"
-            value={values.referido_por}
-            onChange={(event) => set("referido_por", event.target.value)}
+            value={values.como_nos_conociste}
+            onChange={(event) => set("como_nos_conociste", event.target.value)}
             maxLength={100}
           />
         </div>
