@@ -198,3 +198,9 @@ footer.corporate-footer{display:block;width:100%;max-width:none;margin:0;padding
 .cookie-options{display:flex;flex-wrap:wrap;gap:6px}
 .cookie-notice button{padding:7px 9px;border:1px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);font-size:12px;cursor:pointer}
 .cookie-notice button[data-cookie-preference="all"]{background:#0e2a47;color:#fff}
+
+/* Compact, non-blocking information notice; preferences remain available in the footer. */
+.cookie-info{flex-direction:row;align-items:flex-start;gap:4px;width:auto;max-width:min(300px,calc(100% - 24px));padding:8px 4px 8px 12px;font-size:11px;line-height:1.375}
+.cookie-info-row{display:flex;align-items:flex-start;gap:8px}
+.cookie-notice .cookie-close{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:19px;line-height:1}
+.cookie-notice .cookie-close:hover{background:#0e2a470a}
