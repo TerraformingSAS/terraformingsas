@@ -3,11 +3,12 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-async function boot(href = "https://www.terraformings.co/", pref?: string, referrer = "", failClarity = false) {
+async function boot(href = "https://www.terraformings.co/", pref?: string, referrer = "", failClarity = false, dismissed = false) {
   const code = await readFile(new URL("../../../public/consent.js", import.meta.url), "utf8");
   const scripts: string[] = [];
   const store = new Map<string, string>();
   if (pref) store.set("terraforming.cookie-preferences.v2", pref);
+  if (dismissed) store.set("terraforming.cookie-notice-dismissed.v3", "1");
   const add = (node: { src?: string }) => {
     if (failClarity && node.src?.includes("clarity.ms")) throw Error("blocked");
     if (node.src) scripts.push(node.src);
@@ -36,6 +37,7 @@ async function boot(href = "https://www.terraformings.co/", pref?: string, refer
         isExcluded: (href?: string) => boolean;
         canTrackMarketing: () => boolean;
         noticeDismissed: () => boolean;
+        dismissNotice: () => void;
         setPreferences: (value: string) => void;
         trackPage: () => void;
       };
@@ -131,4 +133,24 @@ test("el fallo al insertar una etiqueta no impide cargar las otras", async () =>
   const visit = await boot("https://terraformings.co/terra", "all", "", true);
   assert.equal(visit.scripts.some((src) => src.includes("googletagmanager.com")), true);
   assert.equal(visit.scripts.some((src) => src.includes("fbevents.js")), true);
+});
+
+test("cerrar el aviso informativo no cambia el consentimiento ni la medición", async () => {
+  const visit = await boot("https://terraformings.co/terra");
+  const before = calls(visit.window.clarity?.q).length;
+  visit.window.TerraConsent.dismissNotice();
+  assert.equal(visit.window.TerraConsent.noticeDismissed(), true);
+  assert.equal(visit.store.get("terraforming.cookie-notice-dismissed.v3"), "1");
+  assert.equal(visit.store.has("terraforming.cookie-preferences.v2"), false);
+  assert.equal(visit.window.TerraConsent.canTrackMarketing(), false);
+  assert.equal(calls(visit.window.clarity?.q).length, before);
+  assert.equal(clarityConsent(visit.window.clarity?.q).analytics_Storage, "denied");
+  assert.equal(clarityConsent(visit.window.clarity?.q).ad_Storage, "denied");
+  assert.equal(visit.scripts.some((src) => src.includes("fbevents.js")), false);
+  const returning = await boot("https://terraformings.co/terra", undefined, "", false, true);
+  assert.equal(returning.window.TerraConsent.noticeDismissed(), true);
+  assert.equal(pageViews(returning.window.dataLayer).length, 1);
+  returning.window.TerraConsent.setPreferences("all");
+  assert.equal(returning.window.TerraConsent.canTrackMarketing(), true);
+  assert.equal(returning.store.get("terraforming.cookie-preferences.v2"), "all");
 });

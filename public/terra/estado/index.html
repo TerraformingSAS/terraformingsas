@@ -248,8 +248,15 @@
   } catch (e) {}
 })();
 </script>
-<aside id="cookie-notice" class="cookie-notice" aria-label="Preferencias de cookies" hidden>
-  <span>Usamos medición básica sin cookies. Puedes autorizar cookies de analítica y publicidad o continuar sin ellas.</span>
+<aside id="cookie-notice" class="cookie-notice cookie-info" aria-label="Aviso de cookies" hidden>
+  <span>Este sitio utiliza cookies y herramientas de medición para mejorar tu experiencia. <a href="/politica-de-privacidad">Más información</a>.</span>
+  <button type="button" class="cookie-close" id="cookie-close" aria-label="Cerrar aviso de cookies">×</button>
+</aside>
+<aside id="cookie-preferences" class="cookie-notice" aria-label="Preferencias de cookies" hidden>
+  <div class="cookie-info-row">
+    <span>Usamos medición básica sin cookies. Puedes autorizar cookies de analítica y publicidad o continuar sin ellas.</span>
+    <button type="button" class="cookie-close" id="cookie-preferences-close" aria-label="Cerrar preferencias de cookies">×</button>
+  </div>
   <a href="/politica-de-privacidad">Política de privacidad</a>
   <div class="cookie-options">
     <button type="button" data-cookie-preference="all">Aceptar todas</button>
@@ -260,15 +267,29 @@
 <script>
 (function () {
   var notice = document.getElementById("cookie-notice");
+  var preferences = document.getElementById("cookie-preferences");
   var api = window.TerraConsent;
   if (!api || api.isExcluded()) return;
-  function sync() { notice.hidden = api.noticeDismissed(); }
-  notice.querySelectorAll("[data-cookie-preference]").forEach(function (button) {
-    button.addEventListener("click", function () { api.setPreferences(button.dataset.cookiePreference); sync(); });
+  notice.hidden = api.noticeDismissed();
+  document.getElementById("cookie-close").addEventListener("click", function () {
+    api.dismissNotice(); notice.hidden = true;
   });
-  document.getElementById("cookie-manage").addEventListener("click", function () { notice.hidden = false; });
-  sync();
+  document.getElementById("cookie-preferences-close").addEventListener("click", function () {
+    preferences.hidden = true;
+  });
+  preferences.querySelectorAll("[data-cookie-preference]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      api.setPreferences(button.dataset.cookiePreference);
+      notice.hidden = true;
+      preferences.hidden = true;
+    });
+  });
+  document.getElementById("cookie-manage").addEventListener("click", function () {
+    notice.hidden = true;
+    preferences.hidden = false;
+  });
 })();
+
 </script>
 <script src="/terra/estado/header.js" defer></script>
 <script src="/terra/estado/app.js" defer></script>

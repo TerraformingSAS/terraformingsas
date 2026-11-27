@@ -2,6 +2,8 @@
   // One document is either public (production) or excluded. Crossing that
   // boundary requires a full document navigation; never restart Clarity in an SPA.
   var PREFERENCE_KEY = "terraforming.cookie-preferences.v2";
+  var NOTICE_KEY = "terraforming.cookie-notice-dismissed.v3";
+  var dismissed = false;
   var GA = "G-T419MSNEWJ";
   var CLARITY = "yvum2tlvam";
   var PIXELS = ["2986286885067417", "2278679232865207"];
@@ -34,8 +36,17 @@
   }
 
   preference = readPreference();
+  safely(function () { dismissed = localStorage.getItem(NOTICE_KEY) === "1"; });
 
-  function noticeDismissed() { return preference !== null; }
+  function noticeDismissed() { return dismissed || preference !== null; }
+
+  // Closing the information notice is not consent to analytics or advertising.
+  function dismissNotice() {
+    if (!active()) return;
+    dismissed = true;
+    safely(function () { localStorage.setItem(NOTICE_KEY, "1"); });
+    window.dispatchEvent(new Event("terra-cookie-dismiss"));
+  }
   function canTrackMarketing() { return active() && preference === "all"; }
 
   function insert(src) {
@@ -210,6 +221,7 @@
     documentExcluded: documentExcluded,
     canTrackMarketing: canTrackMarketing,
     noticeDismissed: noticeDismissed,
+    dismissNotice: dismissNotice,
     setPreferences: setPreferences,
     trackPage: trackPage
   };
