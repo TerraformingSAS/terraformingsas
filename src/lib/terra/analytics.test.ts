@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isCotizadorPath, isExternalMonitoringExcluded, metaPixelCalls, resetAnalyticsOnceKeys, trackMetaPageContent, trackTerraEvent } from "./analytics.ts";
+import { isCotizadorPath, isExternalMonitoringExcluded, metaPixelCalls, resetAnalyticsOnceKeys, trackTerraEvent } from "./analytics.ts";
 
 test("no envía PII y dispara Lead una sola vez por clave", () => {
   const events: unknown[][] = [];
   const pixel: unknown[][] = [];
   const gtag = (...args: unknown[]) => events.push(args);
   const fbq = (...args: unknown[]) => pixel.push(args);
-  (globalThis as { window?: unknown }).window = { gtag, fbq };
+  (globalThis as { window?: unknown }).window = { gtag, fbq, location: { href: "https://www.terraformings.co/terra", pathname: "/terra" }, TerraConsent: { documentExcluded: false, isExcluded: () => false, canTrackMarketing: () => true } };
   resetAnalyticsOnceKeys();
   trackTerraEvent(
     "generate_lead",
@@ -72,7 +72,6 @@ test("no envía eventos externos desde el cotizador ni sus páginas derivadas", 
   };
   trackTerraEvent("view_quote", { lot_id: "C-12", value: 250000000, location: "cotizador" });
   trackTerraEvent("search", { search_string: "A-1", location: "cotizador" });
-  trackMetaPageContent("/terra/cotizador/login");
   assert.equal(events.length, 0);
   assert.equal(pixel.length, 0);
   assert.equal(isCotizadorPath("/terra/cotizador/estadisticas"), true);
@@ -82,6 +81,18 @@ test("no envía eventos externos desde el cotizador ni sus páginas derivadas", 
     href: "https://proyecto.vercel.app/",
     pathname: "/",
   };
-  trackMetaPageContent("/");
+  trackTerraEvent("contact_click");
   assert.equal(pixel.length, 0);
+});
+
+test("excluye ambos cotizadores y únicamente permite hosts reales de producción", () => {
+  delete (globalThis as { window?: unknown }).window;
+  for (const path of ["/terra/cotizador", "/terra/cotizador/login", "/terra/cotizador-dinamico", "/terra/cotizador-dinamico/parametros", "/terra/cotizador-dinamico/"]) {
+    assert.equal(isCotizadorPath(path), true);
+    assert.equal(isExternalMonitoringExcluded("https://terraformings.co" + path, path), true);
+  }
+  assert.equal(isExternalMonitoringExcluded("https://terraformings.co/terra?utm_campaign=vercel", "/terra"), false);
+  assert.equal(isExternalMonitoringExcluded("https://www.terraformings.co/terra/mapa", "/terra/mapa"), false);
+  assert.equal(isExternalMonitoringExcluded("https://terraformings.co.example/terra", "/terra"), true);
+  assert.equal(isExternalMonitoringExcluded("https://test.vercel.app/terra", "/terra"), true);
 });

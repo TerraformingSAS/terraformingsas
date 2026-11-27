@@ -15,6 +15,7 @@
   <meta property="og:type" content="website">
   <title>Explora los lotes de TERRA Etapa I | TERRA FORMING</title>
   <link rel="stylesheet" href="/terra/estado/estilos.css">
+  <script src="/consent.js"></script>
 </head>
 <body>
 <header class="site-header" id="site-header">
@@ -247,16 +248,24 @@
   } catch (e) {}
 })();
 </script>
-<p id="cookie-notice" class="cookie-notice" hidden>
-  <span>Al visitar este sitio aceptas el uso de cookies.</span>
-  <button type="button" id="cookie-close" aria-label="Cerrar">×</button>
-</p>
-<script src="/consent.js"></script>
+<aside id="cookie-notice" class="cookie-notice" aria-label="Preferencias de cookies" hidden>
+  <span>Usamos medición básica sin cookies. Puedes autorizar cookies de analítica y publicidad o continuar sin ellas.</span>
+  <a href="/politica-de-privacidad">Política de privacidad</a>
+  <div class="cookie-options">
+    <button type="button" data-cookie-preference="all">Aceptar todas</button>
+    <button type="button" data-cookie-preference="analytics">Solo analítica</button>
+    <button type="button" data-cookie-preference="none">Sin cookies</button>
+  </div>
+</aside>
 <script>
 (function () {
   var notice = document.getElementById("cookie-notice");
-  function sync() { notice.hidden = window.TerraConsent.noticeDismissed(); }
-  document.getElementById("cookie-close").addEventListener("click", function () { window.TerraConsent.dismissNotice(); sync(); });
+  var api = window.TerraConsent;
+  if (!api || api.isExcluded()) return;
+  function sync() { notice.hidden = api.noticeDismissed(); }
+  notice.querySelectorAll("[data-cookie-preference]").forEach(function (button) {
+    button.addEventListener("click", function () { api.setPreferences(button.dataset.cookiePreference); sync(); });
+  });
   document.getElementById("cookie-manage").addEventListener("click", function () { notice.hidden = false; });
   sync();
 })();

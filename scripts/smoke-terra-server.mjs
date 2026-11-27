@@ -62,7 +62,7 @@ try {
       !viewerHtml.includes('id="cookie-notice"') ||
       !consentJs.includes("https://www.clarity.ms/tag/") ||
       !consentJs.includes("yvum2tlvam")) {
-    throw Error("La página de lotes debe pedir autorización antes de cargar Clarity.");
+    throw Error("La página de lotes debe cargar el gestor de preferencias y la integración de Clarity.");
   }
   await assertStatus("/terra/estado/estilos.css", 200);
   await assertStatus("/terra/estado/app.js", 200);

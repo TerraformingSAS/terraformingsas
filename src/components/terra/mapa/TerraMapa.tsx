@@ -135,6 +135,10 @@ export function TerraMapa() {
       if (cancelled) return;
       const handle = await mountTerrain(canvas, terrain, (id) => {
         setSelectedId(id);
+        const lot = lotsRef.current.find((item) => item.id === id);
+        if (lot) trackTerraEvent("select_lot", {
+          lot_id: lot.id, manzana: lot.manzana, status: lot.estado ?? "", location: "mapa",
+        });
         const url = new URL(window.location.href);
         url.searchParams.set("lote", id);
         window.history.replaceState(null, "", url);
@@ -162,16 +166,6 @@ export function TerraMapa() {
 
   const canQuote = selected ? isAvailableLot(selected.estado ?? "") : false;
   const medidas = selected?.medidas;
-
-  useEffect(() => {
-    if (!selected) return;
-    trackTerraEvent("select_lot", {
-      lot_id: selected.id,
-      manzana: selected.manzana,
-      status: selected.estado ?? "",
-      location: "mapa",
-    });
-  }, [selected]);
 
   useEffect(() => {
     const parts = [manzana ? `manzana ${manzana}` : "", estado].filter(Boolean);

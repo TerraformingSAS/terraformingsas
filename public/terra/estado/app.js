@@ -73,8 +73,9 @@ function syncLotUrl(lot){
 }
 function trackAnalytics(event,params){
  const payload=Object.assign({event_source:'terra_estado'},params||{});
- if(typeof window.gtag==='function')window.gtag('event',event,payload);
- if(typeof window.fbq!=='function')return;
+ if(window.TerraConsent?.isExcluded())return;
+ try{if(typeof window.gtag==='function')window.gtag('event',event,payload);}catch(e){}
+ if(!window.TerraConsent?.canTrackMarketing()||typeof window.fbq!=='function')return;
  const ids=payload.lot_id?[String(payload.lot_id)]:undefined;
  const category=payload.location||'visor';
  if(event==='select_lot')window.fbq('track','ViewContent',{content_name:String(payload.lot_id||'Lote TERRA'),content_category:category,content_type:'product',content_ids:ids});
@@ -143,7 +144,7 @@ function selectFromQuery(){
  highlight(found);
 }
 function trackLotInteraction(lot){
- if(typeof window.clarity==='function'){
+ if(!window.TerraConsent?.isExcluded()&&typeof window.clarity==='function'){
   window.clarity('event','terra_lote_seleccionado');
   window.clarity('set','terra_manzana',lot.manzana);
   window.clarity('set','terra_lote',lot.id);

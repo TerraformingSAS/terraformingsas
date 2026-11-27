@@ -127,11 +127,25 @@ export function metaPixelCalls(
 }
 
 export function isCotizadorPath(pathname: string) {
-  return pathname === "/terra/cotizador" || pathname.startsWith("/terra/cotizador/");
+  try {
+    return /^\/terra\/cotizador(?:-dinamico)?(?:\/|$)/.test(decodeURIComponent(pathname).toLowerCase());
+  } catch {
+    return true;
+  }
 }
 
 export function isExternalMonitoringExcluded(href: string, pathname = "") {
-  return isCotizadorPath(pathname) || href.toLowerCase().includes("vercel");
+  if (isCotizadorPath(pathname)) return true;
+  // Delegate to the runtime policy in production; the fallback supports unit tests.
+  if (typeof window !== "undefined" && window.TerraConsent) {
+    return window.TerraConsent.documentExcluded || window.TerraConsent.isExcluded(href || undefined);
+  }
+  try {
+    const url = new URL(href);
+    return url.protocol !== "https:" || !["terraformings.co", "www.terraformings.co"].includes(url.hostname) || isCotizadorPath(url.pathname);
+  } catch {
+    return true;
+  }
 }
 
 export function trackTerraEvent(
@@ -146,42 +160,27 @@ export function trackTerraEvent(
     once.add(options.onceKey);
   }
   const payload = sanitizeParams(params);
-  window.gtag?.("event", event, payload);
-  for (const call of metaPixelCalls(event, payload)) {
-    window.fbq?.(call.method, call.name, call.params);
-  }
-  if (typeof window.clarity === "function") {
-    if (event === "select_lot" || event === "generate_lead" || event === "form_start") {
-      window.clarity("event", `terra_${event}`);
+  // Each provider is independent, including when an extension blocks one of them.
+  try {
+    window.gtag?.("event", event, payload);
+  } catch { /* analytics is optional */ }
+  try {
+    if (window.TerraConsent?.canTrackMarketing()) {
+      for (const call of metaPixelCalls(event, payload)) {
+        window.fbq?.(call.method, call.name, call.params);
+      }
     }
-  }
-}
-
-const PAGE_CONTENT: Record<string, { name: string; category: string; findLocation?: boolean }> = {
-  "/": { name: "Inicio TERRA FORMING", category: "corporate" },
-  "/terra": { name: "TERRA Etapa I", category: "project" },
-  "/terra/mapa": { name: "Mapa de lotes TERRA", category: "location", findLocation: true },
-  "/terra/estado": { name: "Disponibilidad de lotes TERRA", category: "inventory" },
-};
-
-export function trackMetaPageContent(pathname: string) {
-  if (
-    typeof window === "undefined" ||
-    typeof window.fbq !== "function" ||
-    isExternalMonitoringExcluded(window.location?.href || "", pathname)
-  ) {
-    return;
-  }
-  const page = PAGE_CONTENT[pathname];
-  if (!page) return;
-  window.fbq("track", "ViewContent", {
-    content_name: page.name,
-    content_category: page.category,
-    content_type: "product_group",
-  });
-  if (page.findLocation) {
-    window.fbq("track", "FindLocation", { content_name: page.name, content_category: "map" });
-  }
+  } catch { /* analytics is optional */ }
+  try {
+    if (typeof window.clarity === "function" && event !== "page_view") {
+      window.clarity("event", event === "select_lot" ? "terra_lote_seleccionado" : `terra_${event}`);
+      if (event === "select_lot") {
+        if (typeof payload.lot_id === "string") window.clarity("set", "terra_lote", payload.lot_id);
+        if (typeof payload.manzana === "string") window.clarity("set", "terra_manzana", payload.manzana);
+        if (typeof payload.location === "string") window.clarity("set", "terra_mapa", payload.location);
+      }
+    }
+  } catch { /* analytics is optional */ }
 }
 
 export function resetAnalyticsOnceKeys() {

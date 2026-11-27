@@ -37,13 +37,13 @@ const rootApp = await readFile(join(root, "src", "routes", "__root.tsx"), "utf8"
 const consentJs = await readFile(join(root, "public", "consent.js"), "utf8");
 const projectId = consentJs.match(/var CLARITY = "([^"]+)"/)?.[1];
 if (!projectId || projectId !== "yvum2tlvam" ||
-    !consentJs.includes('t.src = "https://www.clarity.ms/tag/" + i') ||
+    !consentJs.includes('insert("https://www.clarity.ms/tag/" + CLARITY)') ||
     !html.includes('src="/consent.js"') ||
     !html.includes('id="cookie-notice"') ||
     html.includes("https://www.clarity.ms/tag/") ||
     html.includes("fbevents.js") ||
     !rootApp.includes('src="/consent.js"')) {
-  throw new Error("La medición solo puede cargarse desde consent.js, después de la autorización de cookies.");
+  throw new Error("La medición debe cargarse desde consent.js con preferencias de cookies válidas.");
 }
 if (!js.includes("window.clarity('event','terra_lote_seleccionado')") ||
     !js.includes("window.clarity('set','terra_lote',lot.id)") ||

@@ -7,11 +7,11 @@ import {
     createRootRouteWithContext,
     useRouter,
     useRouterState,
+    redirect,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import { CookieNotice } from "@/components/CookieNotice";
-import { trackMetaPageContent } from "@/lib/terra/analytics";
 import { absoluteUrl } from "@/lib/seo";
 import appCss from "../styles.css?url";
 
@@ -73,6 +73,14 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location, preload }) => {
+    if (typeof window === "undefined" || preload) return;
+    const analytics = window.TerraConsent;
+    if (analytics && analytics.isExcluded(location.href) !== analytics.documentExcluded) {
+      // A fresh document keeps all external analytics out of both private cotizadores.
+      throw redirect({ href: location.href, reloadDocument: true, replace: true });
+    }
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -159,12 +167,11 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-function MetaPixelPageViews() {
+function AnalyticsPageViews() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
     window.TerraConsent?.trackPage();
-    trackMetaPageContent(pathname);
   }, [pathname]);
 
   return null;
@@ -175,7 +182,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MetaPixelPageViews />
+      <AnalyticsPageViews />
       <CookieNotice />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />

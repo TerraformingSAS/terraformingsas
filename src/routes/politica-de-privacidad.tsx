@@ -127,14 +127,15 @@ function PrivacyPolicyPage() {
               analítica, como Google Analytics y Microsoft Clarity, y el píxel de Meta,
               que pueden utilizar identificadores o tecnologías similares para comprender
               la navegación, medir visitas y la efectividad de la publicidad, y mejorar
-              el sitio. Al visitarlo aceptas el uso de esas cookies. Puedes cerrar el aviso
-              sin detener la medición, o limitar las cookies desde la configuración de tu
-              navegador, aunque algunas funciones pueden verse afectadas. El cotizador
-              (/terra/cotizador) y sus páginas derivadas, como el ingreso, las estadísticas
-              y los parámetros, quedan fuera de esa medición: allí no se cargan ni registran
-              Google Analytics, Microsoft Clarity, el píxel de Meta ni otras herramientas
-              externas de monitoreo. Tampoco se cargan en las direcciones de vista previa
-              que contienen «vercel».
+              el sitio. Antes de autorizar cookies, Google Analytics y Microsoft Clarity
+              operan en modo de medición limitada sin cookies; el píxel de Meta solo se activa
+              si autorizas las cookies de publicidad. Puedes aceptar todas las cookies,
+              autorizar solo las de analítica o continuar sin cookies. Puedes cambiar esta
+              decisión desde la opción Cookies del pie de página y limitar las cookies
+              desde tu navegador. Ambos cotizadores (/terra/cotizador y
+              /terra/cotizador-dinamico), incluidas todas sus páginas derivadas, quedan fuera
+              de la medición externa. Estas herramientas solo se habilitan en los dominios
+              de producción terraformings.co y www.terraformings.co, no en vistas previas.
             </p>
             <p className={paragraph}>
               Cuando terceros presten servicios tecnológicos que impliquen acceso o tratamiento
