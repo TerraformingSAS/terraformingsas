@@ -1,3 +1,4 @@
+import { fechaBogota } from "../../../features/terra-cotizador/lib/escenarios.ts";
 import {
   calcularPlanDinamico,
   validarCondiciones,
@@ -111,8 +112,19 @@ export function crearHandlersDinamicos(d: DependenciasDinamicas) {
         let cliente, condiciones, plan;
         try {
           cliente = validarCliente(body.cliente);
+          const recibidas = body.condiciones as Record<string, unknown> | null;
+          if (
+            recibidas?.escenario === "B" &&
+            recibidas.fechaOferta !== fechaBogota(new Date(d.ahora()))
+          )
+            return error(
+              "La oferta cambió de fecha. Actualiza la página y revisa la cuota inicial.",
+              409,
+            );
           condiciones = validarCondiciones(
-            body.condiciones,
+            recibidas?.escenario === "B"
+              ? { ...recibidas, fechaOferta: fechaBogota(new Date(d.ahora())) }
+              : body.condiciones,
             contexto.lote.valorPreventa,
             parametros,
           );

@@ -1,3 +1,8 @@
+import {
+  calcularEscenarioB,
+  cuotaInicialEscenarioB,
+  type EscenarioCotizacion,
+} from "./escenarios.ts";
 export const SEPARACION_COP = 5_000_000;
 export const TASA_MENSUAL = 0.01;
 export const PLANES_MESES = [12, 24, 36] as const;
@@ -7,6 +12,11 @@ export type PlanMeses = (typeof PLANES_MESES)[number];
 export type PorcentajeFinanciacion = (typeof PORCENTAJES)[number];
 
 export type PlanFinanciacion = {
+  escenario?: EscenarioCotizacion;
+  tasaMensual?: number;
+  interesesTotales?: number;
+  totalCuotas?: number;
+  totalPagar?: number;
   porcentaje: PorcentajeFinanciacion;
   meses: PlanMeses;
   valorPreventa: number;
@@ -15,10 +25,12 @@ export type PlanFinanciacion = {
   valorFinanciar: number;
   saldoContraEntrega: number;
   cuota: number;
-  cuotas: { meses: PlanMeses; valor: number }[];
+  cuotas: { meses: PlanMeses; valor: number; contraEntrega?: number }[];
 };
 
 export type OpcionesFinanciacion = {
+  escenario?: EscenarioCotizacion;
+  cuotaInicialCop?: number;
   separacionCop?: number;
   tasaMensual?: number;
   planesMeses?: number[];
@@ -52,6 +64,32 @@ export function calcularFinanciacion(
   meses: PlanMeses,
   opciones: OpcionesFinanciacion = {},
 ): PlanFinanciacion {
+  if (opciones.escenario !== undefined && opciones.escenario !== "A" && opciones.escenario !== "B")
+    throw new Error("Escenario de cotización inválido.");
+  if (opciones.escenario === "B") {
+    const inicial = opciones.cuotaInicialCop ?? cuotaInicialEscenarioB();
+    const tasa = opciones.tasaMensual ?? TASA_MENSUAL;
+    const b = calcularEscenarioB(valorPreventa, meses, tasa, inicial);
+    return {
+      escenario: "B",
+      tasaMensual: tasa,
+      porcentaje: 100,
+      meses,
+      valorPreventa,
+      separacion: inicial,
+      saldo: valorPreventa - inicial,
+      valorFinanciar: valorPreventa - inicial,
+      saldoContraEntrega: b.pagoFinal,
+      cuota: b.filas[0].cuota,
+      interesesTotales: b.interesesTotales,
+      totalCuotas: b.totalCuotas,
+      totalPagar: b.totalPagar,
+      cuotas: PLANES_MESES.map((m) => {
+        const p = calcularEscenarioB(valorPreventa, m, tasa, inicial);
+        return { meses: m, valor: p.filas[0].cuota, contraEntrega: p.pagoFinal };
+      }),
+    };
+  }
   const separacion = opciones.separacionCop ?? SEPARACION_COP;
   const tasa = opciones.tasaMensual ?? TASA_MENSUAL;
   const planes = (opciones.planesMeses?.filter(esPlanMeses) as PlanMeses[] | undefined) ?? [

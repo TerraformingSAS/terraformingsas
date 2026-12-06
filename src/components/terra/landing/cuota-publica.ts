@@ -1,9 +1,13 @@
-import { TASA_MENSUAL } from "@/features/terra-cotizador/lib/financiacion";
-
-/** Cuota del simulador público. Hasta 12 meses sin interés; desde 13 aplica la tasa mensual. */
+import { CUOTA_ESCENARIO_B } from "../../../features/terra-cotizador/lib/escenarios.ts";
+/** Mensualidad del escenario B; la liquidación completa incluye el pago final. */
 export function cuotaPublica(valorFinanciar: number, meses: number): number {
-  if (valorFinanciar <= 0 || meses < 1) return 0;
-  if (meses <= 12) return Math.round(valorFinanciar / meses);
-  const factor = Math.pow(1 + TASA_MENSUAL, meses);
-  return Math.round((valorFinanciar * (TASA_MENSUAL * factor)) / (factor - 1));
+  if (
+    !Number.isFinite(valorFinanciar) ||
+    valorFinanciar < 0 ||
+    !Number.isInteger(meses) ||
+    meses < 1 ||
+    meses > 36
+  )
+    throw new Error("Importe o plazo del escenario B inválido.");
+  return Math.min(CUOTA_ESCENARIO_B, valorFinanciar);
 }

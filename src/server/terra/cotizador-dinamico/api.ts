@@ -83,7 +83,7 @@ export const handlersDinamicos = crearHandlersDinamicos({
       )
       .join("");
     const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#0e2a47"><h1>Cotizador dinámico · ${esc(c.codigo)}</h1><table>
-      ${fila("Comprador", c.cliente.nombre)}${fila("Cédula", c.cliente.cc)}${fila("Correo", c.cliente.email)}${fila("Asesor", c.vendedor.nombre)}${fila("Referido", c.cliente.referido)}
+      ${fila("Escenario", c.condiciones.escenario ?? "A")}${fila("Comprador", c.cliente.nombre)}${fila("Cédula", c.cliente.cc)}${fila("Correo", c.cliente.email)}${fila("Asesor", c.vendedor.nombre)}${fila("Referido", c.cliente.referido)}
       ${fila("Lote", c.lote.idLote)}${fila("Precio preventa", cop(c.plan.valorPreventa))}${fila("Separación", cop(c.plan.separacion))}
       ${fila("Financiación", `${c.condiciones.porcentaje}% · ${cop(c.plan.financiado)}`)}${fila("Tasa mensual vencida", `${c.plan.tasaMensual * 100}%`)}${fila("Mensualidades", c.condiciones.periodos)}
       ${fila("Intereses hasta entrega", c.condiciones.interesesHastaEntrega ? "Sí; meses completos y fracción efectiva por días" : "No; cesan después de la última mensualidad")}

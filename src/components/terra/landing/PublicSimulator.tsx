@@ -1,11 +1,16 @@
 import { Web3FormsCaptcha } from "@/components/Web3FormsCaptcha";
-import { cuotaPublica } from "@/components/terra/landing/cuota-publica";
+import {
+  calcularEscenarioB,
+  cuotaInicialEscenarioB,
+  textoEscenarioB,
+  CUOTA_ESCENARIO_B,
+} from "@/features/terra-cotizador/lib/escenarios";
+import { TASA_MENSUAL } from "@/features/terra-cotizador/lib/financiacion";
 import { TERRA_SIMULATOR_EVENT } from "@/components/terra/landing/links";
 import { trackTerraEvent } from "@/lib/terra/analytics";
 import { persistFinancingPlan, readSelectedLot } from "@/lib/terra/campaign";
-import { TERRA_FINANCING, TERRA_LOT_TYPES, TERRA_PROJECT, formatCop } from "@/lib/terra/commercial";
+import { TERRA_LOT_TYPES, TERRA_PROJECT, formatCop } from "@/lib/terra/commercial";
 import { terraWhatsAppUrl } from "@/lib/terra/contact";
-import { milesInputValue, parseMiles } from "@/lib/terra/miles";
 import { isQuoteBlocked, quoteStatusNote } from "@/lib/terra/quote-status";
 import { fetchPublicLots, findPublicLot, normalizeLotId, type PublicLot } from "@/lib/terra/lots";
 import { sendWeb3Forms } from "@/lib/web3forms";
@@ -16,16 +21,10 @@ const MAX_MONTHS = 36;
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-brand-navy/15 bg-white px-3 py-3 text-base font-medium outline-none focus:border-brand-orange";
 
-function clampSeparation(value: number, price: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(price, Math.max(0, Math.round(value)));
-}
-
 export function PublicSimulator() {
   const [open, setOpen] = useState(false);
   const [typeIndex, setTypeIndex] = useState(0);
-  const [months, setMonths] = useState(12);
-  const [separacion, setSeparacion] = useState(TERRA_FINANCING.separacionCop);
+  const [months, setMonths] = useState(24);
   const [nombre, setNombre] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [consent, setConsent] = useState(false);
@@ -37,8 +36,7 @@ export function PublicSimulator() {
   const [lotId, setLotId] = useState("");
 
   const price = TERRA_LOT_TYPES[typeIndex].fromCop;
-  const separation = clampSeparation(separacion, price);
-  const percent = price > 0 ? (separation / price) * 100 : 0;
+  const separation = cuotaInicialEscenarioB();
   const selectedLot = findPublicLot(lots, lotId);
   const blocked = selectedLot ? isQuoteBlocked(selectedLot.estado) : false;
   const statusNote = selectedLot ? quoteStatusNote(selectedLot.estado) : "";
@@ -65,27 +63,14 @@ export function PublicSimulator() {
     return () => controller.abort();
   }, [open]);
 
-  const quote = useMemo(() => {
-    const saldo = Math.round(price - separation);
-    const financiado = Math.round(saldo * (TERRA_FINANCING.financedPercent / 100));
-    const contraEntrega = saldo - financiado;
-    return {
-      saldo,
-      financiado,
-      contraEntrega,
-      cuota: cuotaPublica(financiado, months),
-    };
-  }, [price, separation, months]);
+  const quote = useMemo(
+    () => calcularEscenarioB(price, months, TASA_MENSUAL, separation),
+    [price, separation, months],
+  );
 
   function setMonthsFrom(raw: number) {
     if (!Number.isFinite(raw)) return;
     setMonths(Math.min(MAX_MONTHS, Math.max(MIN_MONTHS, Math.round(raw))));
-  }
-
-  function setPercent(raw: number) {
-    if (!Number.isFinite(raw)) return;
-    const pct = Math.min(100, Math.max(0, raw));
-    setSeparacion(Math.round((price * pct) / 100));
   }
 
   const type = TERRA_LOT_TYPES[typeIndex];
@@ -95,11 +80,15 @@ export function PublicSimulator() {
     `WhatsApp: ${whatsapp.trim()}`,
     selectedLot ? `Lote: ${selectedLot.id} (${selectedLot.estado})` : `Tipología: ${type.label}`,
     `Valor del lote: ${formatCop(price)}`,
-    `Separación: ${percent.toLocaleString("es-CO", { maximumFractionDigits: 2 })}% (${formatCop(separation)})`,
-    `Saldo a financiar (${TERRA_FINANCING.financedPercent}%): ${formatCop(quote.financiado)}`,
-    `A la entrega (${TERRA_FINANCING.deliveryPercent}%): ${formatCop(quote.contraEntrega)}`,
+    "Escenario B",
+    `Cuota inicial: ${formatCop(separation)}`,
+    `Saldo inicial: ${formatCop(price - separation)}`,
+    `Pago final a la entrega: ${formatCop(quote.pagoFinal)}`,
+    `Intereses totales: ${formatCop(quote.interesesTotales)}`,
+    `Total proyectado: ${formatCop(quote.totalPagar)}`,
+    textoEscenarioB(TASA_MENSUAL),
     `Plazo: ${months} meses`,
-    `Cuota estimada: ${formatCop(quote.cuota)}`,
+    `Cuota mensual: ${formatCop(CUOTA_ESCENARIO_B)}`,
   ];
 
   async function handleQuote() {
@@ -139,9 +128,14 @@ export function PublicSimulator() {
     data.set("lote_interes", selectedLot?.id || type.label);
     data.set("estado_lote", selectedLot?.estado || "Tipología publicada");
     data.set("valor_lote", String(price));
+    data.set("escenario", "B");
     data.set("separacion", String(separation));
+    data.set("cuota_inicial", String(separation));
+    data.set("pago_final", String(quote.pagoFinal));
+    data.set("intereses_totales", String(quote.interesesTotales));
+    data.set("total_proyectado", String(quote.totalPagar));
     data.set("plazo_meses", String(months));
-    data.set("cuota_estimada", String(quote.cuota));
+    data.set("cuota_estimada", String(quote.filas[0].cuota));
     data.set("plan_financiacion", `${months}_meses`);
     data.set("simulacion", simulationLines.join("\n"));
     data.set("pagina_origen", "/terra");
@@ -156,7 +150,7 @@ export function PublicSimulator() {
         location: "simulador_cotizar",
         plan: `${months}_meses`,
         lot_id: selectedLot?.id || "tipologia",
-        value: quote.cuota,
+        value: quote.filas[0].cuota,
         method: "simulator",
       });
       trackTerraEvent("whatsapp_click", { location: "simulador_cotizar" });
@@ -299,51 +293,14 @@ export function PublicSimulator() {
                 </select>
               </label>
 
-              <div className="grid grid-cols-[104px_1fr] gap-2">
-                <label className="block text-sm">
-                  <span className="text-brand-dark/70">Separación</span>
-                  <span className="mt-1.5 flex items-center rounded-xl border border-brand-navy/15 px-3 py-3 focus-within:border-brand-orange">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step={0.01}
-                      value={Number(percent.toFixed(2))}
-                      aria-label="Porcentaje de separación"
-                      onChange={(event) => setPercent(Number(event.target.value))}
-                      className="w-full bg-transparent font-semibold outline-none"
-                    />
-                    <span className="text-brand-dark/50">%</span>
-                  </span>
-                </label>
-                <label className="block text-sm">
-                  <span className="text-brand-dark/70">Valor</span>
-                  <span className="mt-1.5 flex items-center gap-2 rounded-xl border border-brand-navy/15 px-3 py-3 focus-within:border-brand-orange">
-                    <input
-                      inputMode="numeric"
-                      value={milesInputValue(String(separation))}
-                      aria-label="Valor de la separación"
-                      onChange={(event) => {
-                        const parsed = parseMiles(event.target.value);
-                        setSeparacion(clampSeparation(parsed === "" ? 0 : parsed, price));
-                      }}
-                      className="w-full bg-transparent font-semibold outline-none"
-                    />
-                    <span className="text-xs font-medium text-brand-dark/45">COP</span>
-                  </span>
-                </label>
-              </div>
-
-              <div>
-                <p className="text-sm text-brand-dark/70">
-                  Saldo a financiar ({TERRA_FINANCING.financedPercent}%)
+              <div className="rounded-xl border border-brand-navy/15 bg-brand-cream p-4 text-sm">
+                <p className="font-semibold">
+                  Escenario B · Cuota inicial: {formatCop(separation)}
                 </p>
-                <p className="mt-1.5 rounded-xl border border-brand-navy/15 bg-brand-cream px-3 py-3 font-semibold">
-                  {formatCop(quote.financiado)}{" "}
-                  <span className="font-medium text-brand-dark/45">COP</span>
-                </p>
-                <p className="mt-1 text-xs text-brand-dark/60">
-                  {TERRA_FINANCING.deliveryPercent}% a la entrega: {formatCop(quote.contraEntrega)}
+                <p className="mt-2">{textoEscenarioB(TASA_MENSUAL)}</p>
+                <p className="mt-2 text-xs">
+                  $10 millones durante diciembre de 2026; $15 millones desde enero de 2027. La
+                  última cuota se ajusta si el saldo es menor.
                 </p>
               </div>
 
@@ -382,13 +339,34 @@ export function PublicSimulator() {
 
               <p className="rounded-2xl bg-brand-cream px-4 py-3 text-center">
                 <span className="block text-xs uppercase tracking-[0.14em] text-brand-dark/60">
-                  Cuota estimada
+                  Cuota mensual
                 </span>
                 <span className="font-display text-3xl font-bold text-brand-navy">
-                  {formatCop(quote.cuota)}
+                  {formatCop(quote.filas[0].cuota)}
                 </span>
               </p>
 
+              <dl
+                className="space-y-2 rounded-xl border border-brand-navy/15 p-4 text-sm"
+                aria-live="polite"
+              >
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>Mensualidades aplicadas</dt>
+                  <dd>{formatCop(quote.totalCuotas)}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>Intereses totales</dt>
+                  <dd>{formatCop(quote.interesesTotales)}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 font-bold">
+                  <dt>Pago final a la entrega</dt>
+                  <dd>{formatCop(quote.pagoFinal)}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 font-bold">
+                  <dt>Total proyectado</dt>
+                  <dd>{formatCop(quote.totalPagar)}</dd>
+                </div>
+              </dl>
               <label className="flex items-start gap-2.5 text-xs leading-relaxed text-brand-dark/80">
                 <input
                   type="checkbox"
