@@ -1,3 +1,4 @@
+import { textoEscenarioB } from "../../terra-cotizador/lib/escenarios";
 import type { Ref } from "react";
 import { fmtCOP, fmtNum } from "../../terra-cotizador/lib/lotes";
 import type { CotizacionDinamica } from "../lib/types.ts";
@@ -16,7 +17,7 @@ export function PlanDocument({
   vencimiento.setUTCDate(vencimiento.getUTCDate() + c.comercial.vigenciaDias);
   const metrics = [
     ["Precio de preventa", p.valorPreventa],
-    ["Separación", p.separacion],
+    [c.condiciones.escenario === "B" ? "Cuota inicial" : "Separación", p.separacion],
     ["Saldo financiado", p.financiado],
     ["Reserva sin intereses a la entrega", p.reservadoEntrega],
     ["Total mensualidades", p.totalCuotas],
@@ -48,7 +49,9 @@ export function PlanDocument({
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-4 border-[#f7941d] pb-4">
         <img src={logo} alt="TERRA FORMING" className="h-12 w-auto" />
         <div className="text-right">
-          <h1 className="text-xl font-bold">Cotizador dinámico</h1>
+          <h1 className="text-xl font-bold">
+            Cotizador dinámico · Escenario {c.condiciones.escenario ?? "A"}
+          </h1>
           <p className="text-xs">{c.codigo}</p>
           <p className="text-xs">{fechaCorta(c.fecha)}</p>
         </div>
@@ -167,6 +170,7 @@ export function PlanDocument({
         </section>
       )}
       <section className="mt-4 space-y-1 text-[10px] leading-relaxed">
+        {c.condiciones.escenario === "B" && <p>{textoEscenarioB(c.parametros.tasaMensual)}</p>}
         <h2 className="font-bold">Condiciones del plan</h2>
         <p>
           Pagos al cierre de cada período mensual contado desde la separación; si la separación es

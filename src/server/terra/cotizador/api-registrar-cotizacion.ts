@@ -1,8 +1,14 @@
+import {
+  cuotaInicialEscenarioB,
+  esEscenario,
+} from "../../../features/terra-cotizador/lib/escenarios.js";
 import { noAutorizado, validarSesion } from "./session.js";
 import { registrarCotizacion } from "./cotizaciones-log.js";
 import { esPlanMeses, esPorcentaje } from "../../../features/terra-cotizador/lib/financiacion.js";
 
 type Body = {
+  escenario?: unknown;
+  cuotaInicial?: unknown;
   codigo?: unknown;
   loteId?: unknown;
   idLote?: unknown;
@@ -23,6 +29,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!sesion.ok) return noAutorizado(sesion.motivo);
     const body = (await req.json().catch(() => ({}))) as Body;
 
+    const escenario = body.escenario ?? "A";
     const codigo = String(body.codigo ?? "").trim();
     const loteId = String(body.loteId ?? "").trim();
     const idLote = String(body.idLote ?? "").trim();
@@ -33,6 +40,9 @@ export async function POST(req: Request): Promise<Response> {
     const fecha = new Date(String(body.fecha ?? ""));
 
     if (
+      !esEscenario(escenario) ||
+      (escenario === "B" &&
+        (porcentaje !== 100 || body.cuotaInicial !== cuotaInicialEscenarioB())) ||
       !codigo ||
       !loteId ||
       !idLote ||
@@ -46,6 +56,8 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     const r = await registrarCotizacion({
+      escenario,
+      ...(escenario === "B" ? { cuotaInicial: cuotaInicialEscenarioB() } : {}),
       codigo,
       loteId,
       idLote,
@@ -68,6 +80,9 @@ export async function POST(req: Request): Promise<Response> {
     return Response.json({ ok: true });
   } catch (e) {
     console.error("api-registrar-cotizacion", e);
-    return Response.json({ ok: false, error: "No se pudo registrar la cotización." }, { status: 503 });
+    return Response.json(
+      { ok: false, error: "No se pudo registrar la cotización." },
+      { status: 503 },
+    );
   }
 }

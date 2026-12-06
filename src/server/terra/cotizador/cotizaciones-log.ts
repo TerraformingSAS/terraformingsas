@@ -2,6 +2,8 @@
 import { redis } from "./redis.js";
 
 export type CotizacionRegistro = {
+  escenario?: "A" | "B";
+  cuotaInicial?: number;
   codigo: string;
   loteId: string;
   idLote: string;

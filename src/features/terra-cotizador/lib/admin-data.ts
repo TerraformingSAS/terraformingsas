@@ -158,6 +158,8 @@ export function useEstadisticas(enabled: boolean) {
 }
 
 export async function registrarCotizacionGenerada(body: {
+  escenario?: "A" | "B";
+  cuotaInicial?: number;
   codigo: string;
   loteId: string;
   idLote: string;

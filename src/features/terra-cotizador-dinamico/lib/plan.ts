@@ -1,7 +1,17 @@
+import {
+  CUOTA_ESCENARIO_B,
+  MAX_MESES_ESCENARIO_B,
+  cuotaInicialEscenarioB,
+  esEscenario,
+  fechaBogota,
+  type EscenarioCotizacion,
+} from "../../terra-cotizador/lib/escenarios.ts";
 import { PARAMETROS_DINAMICOS, type ParametrosDinamicos } from "./parametros.ts";
 
 export type AbonoDinamico = { id: string; periodo: number; valor: number; concepto: string };
 export type CondicionesDinamicas = {
+  escenario?: EscenarioCotizacion;
+  fechaOferta?: string;
   separacion: number;
   porcentaje: 70 | 100;
   cuotaMensual: number;
@@ -82,12 +92,28 @@ export function validarCondiciones(
 ): CondicionesDinamicas {
   if (!value || typeof value !== "object") throw new Error("Faltan las condiciones del plan.");
   const c = value as CondicionesDinamicas;
+  if (c.escenario !== undefined && !esEscenario(c.escenario))
+    throw new Error("Escenario de cotización inválido.");
+  const escenarioB = c.escenario === "B";
+  const fechaOferta = c.fechaOferta ?? fechaBogota();
+  if (
+    escenarioB &&
+    (!fechaValida(fechaOferta) ||
+      c.separacion !== cuotaInicialEscenarioB(fechaOferta) ||
+      c.cuotaMensual !== CUOTA_ESCENARIO_B ||
+      c.porcentaje !== 100 ||
+      c.periodos > MAX_MESES_ESCENARIO_B)
+  )
+    throw new Error(
+      "Escenario B: revisa la cuota inicial vigente, la mensualidad de $1.500.000, el 100% del saldo y el máximo de 36 meses.",
+    );
   if (!Number.isFinite(valorPreventa) || valorPreventa <= 0 || valorPreventa > 1e12)
     throw new Error("Precio del lote inválido.");
   if (
     typeof c.separacion !== "number" ||
     !Number.isFinite(c.separacion) ||
-    c.separacion < parametros.separacionMinima ||
+    c.separacion <
+      (escenarioB ? cuotaInicialEscenarioB(fechaOferta) : parametros.separacionMinima) ||
     c.separacion > valorPreventa
   ) {
     throw new Error("La separación debe cumplir el mínimo y no superar el precio del lote.");
@@ -101,12 +127,20 @@ export function validarCondiciones(
     c.cuotaMensual > 1e12
   )
     throw new Error("Cuota mensual inválida.");
-  if (!Number.isInteger(c.periodos) || c.periodos < 1 || c.periodos > parametros.maxPeriodos)
+  if (
+    !Number.isInteger(c.periodos) ||
+    c.periodos < 1 ||
+    c.periodos > (escenarioB ? MAX_MESES_ESCENARIO_B : parametros.maxPeriodos)
+  )
     throw new Error(`El plazo debe estar entre 1 y ${parametros.maxPeriodos} meses.`);
   if (!fechaValida(c.fechaSeparacion) || !fechaValida(c.fechaEntrega))
     throw new Error("Ingresa fechas válidas de separación y entrega.");
   if (c.fechaEntrega < fechaPeriodo(c.fechaSeparacion, c.periodos))
     throw new Error("La entrega no puede ser anterior a la última mensualidad.");
+  if (escenarioB && c.fechaEntrega !== fechaPeriodo(c.fechaSeparacion, c.periodos))
+    throw new Error(
+      "En el escenario B la entrega coincide con la última mensualidad, hasta 36 meses.",
+    );
   if (c.fechaEntrega > fechaPeriodo(c.fechaSeparacion, 360))
     throw new Error("La entrega no puede superar 360 meses desde la separación.");
   if (typeof c.interesesHastaEntrega !== "boolean")
@@ -127,6 +161,8 @@ export function validarCondiciones(
     return { id: a.id, periodo: a.periodo, valor: a.valor, concepto: a.concepto.trim() };
   });
   return {
+    ...(c.escenario ? { escenario: c.escenario } : {}),
+    ...(escenarioB ? { fechaOferta } : {}),
     separacion: c.separacion,
     porcentaje: c.porcentaje,
     cuotaMensual: c.cuotaMensual,
@@ -144,7 +180,7 @@ export function calcularPlanDinamico(
   parametros: ParametrosDinamicos = PARAMETROS_DINAMICOS,
 ): PlanDinamico {
   const c = validarCondiciones(condiciones, valorPreventa, parametros);
-  const r = c.periodos <= 12 ? 0 : parametros.tasaMensual;
+  const r = c.periodos <= (c.escenario === "B" ? 24 : 12) ? 0 : parametros.tasaMensual;
   if (!Number.isFinite(r) || r < 0 || r > 0.1) throw new Error("Tasa mensual inválida.");
   const saldoInicial = valorPreventa - c.separacion;
   const financiado = (saldoInicial * c.porcentaje) / 100;

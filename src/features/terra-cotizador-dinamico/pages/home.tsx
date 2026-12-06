@@ -1,3 +1,10 @@
+import { EscenarioTabs } from "../../terra-cotizador/components/escenario-tabs";
+import {
+  CUOTA_ESCENARIO_B,
+  cuotaInicialEscenarioB,
+  textoEscenarioB,
+  type EscenarioCotizacion,
+} from "../../terra-cotizador/lib/escenarios";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -117,6 +124,11 @@ function FormularioDinamico({
   base?: CotizacionDinamica;
   onGenerate: (c: CotizacionDinamica) => void;
 }) {
+  const [escenario, setEscenario] = useState<EscenarioCotizacion>(
+    base?.condiciones.escenario ?? "A",
+  );
+  const fechaOferta = hoyBogota();
+  const escenarioB = escenario === "B";
   const [loteId, setLoteId] = useState(base?.lote.id ?? "");
   const [search, setSearch] = useState("");
   const [cliente, setCliente] = useState<ClienteDinamico>(
@@ -145,7 +157,7 @@ function FormularioDinamico({
   const n = Number(periodos);
   const ultimaFecha =
     fechaValida(fecha) && Number.isInteger(n) && n > 0 && n <= 360 ? fechaPeriodo(fecha, n) : "";
-  const entregaEfectiva = entrega || ultimaFecha;
+  const entregaEfectiva = escenarioB ? ultimaFecha : entrega || ultimaFecha;
   const abonosInvalidos = abonos.some(
     (a) =>
       a.valor.trim() === "" ||
@@ -155,13 +167,19 @@ function FormularioDinamico({
       a.periodo > n,
   );
   const condiciones: CondicionesDinamicas = {
-    separacion: separacion === "" ? NaN : Number(separacion),
-    cuotaMensual: cuota === "" ? NaN : Number(cuota),
-    porcentaje,
+    escenario,
+    ...(escenarioB ? { fechaOferta } : {}),
+    separacion: escenarioB
+      ? cuotaInicialEscenarioB(fechaOferta)
+      : separacion === ""
+        ? NaN
+        : Number(separacion),
+    cuotaMensual: escenarioB ? CUOTA_ESCENARIO_B : cuota === "" ? NaN : Number(cuota),
+    porcentaje: escenarioB ? 100 : porcentaje,
     periodos: periodos === "" ? NaN : n,
     fechaSeparacion: fecha,
     fechaEntrega: entregaEfectiva,
-    interesesHastaEntrega,
+    interesesHastaEntrega: !escenarioB && interesesHastaEntrega,
     abonos: abonos
       .filter(
         (a) =>
@@ -246,6 +264,20 @@ function FormularioDinamico({
         <p className="rounded-lg border bg-card p-3 text-sm">
           Nueva versión a partir de {base.codigo}. Se usarán los precios y parámetros vigentes; la
           cotización anterior se conserva.
+        </p>
+      )}
+      <EscenarioTabs
+        value={escenario}
+        onChange={(value) => {
+          setEscenario(value);
+          if (value === "B" && Number(periodos) > 36) setPeriodos("24");
+        }}
+      />
+      {escenarioB && (
+        <p className="rounded-lg border bg-card p-3 text-sm">
+          Cuota inicial vigente: {fmtCOP(cuotaInicialEscenarioB(fechaOferta))}.{" "}
+          {textoEscenarioB(p.tasaMensual)} La entrega coincide con la última mensualidad; puedes
+          agregar abonos.
         </p>
       )}
       <Tabs value={tab} onValueChange={setTab}>
@@ -337,26 +369,34 @@ function FormularioDinamico({
             <section className="space-y-4 rounded-xl border bg-card p-5">
               <h2 className="text-lg font-semibold">Condiciones de pago</h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="separacion-dinamica" label="Separación (COP)">
+                <Campo
+                  id="separacion-dinamica"
+                  label={escenarioB ? "Cuota inicial (COP)" : "Separación (COP)"}
+                >
                   <Input
                     className="text-base tabular-nums"
                     id="separacion-dinamica"
                     inputMode="numeric"
-                    value={milesInputValue(separacion)}
+                    disabled={escenarioB}
+                    value={milesInputValue(
+                      escenarioB ? String(condiciones.separacion) : separacion,
+                    )}
                     onChange={(e) => {
                       const parsed = parseMiles(e.target.value);
                       setSeparacion(parsed === "" ? "" : String(parsed));
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Mínimo: {fmtCOP(p.separacionMinima)}
+                    {escenarioB ? "Cuota inicial vigente" : "Mínimo"}:{" "}
+                    {fmtCOP(escenarioB ? cuotaInicialEscenarioB(fechaOferta) : p.separacionMinima)}
                   </p>
                 </Campo>
                 <Campo id="porcentaje-dinamico" label="Porcentaje a financiar">
                   <select
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-base"
                     id="porcentaje-dinamico"
-                    value={porcentaje}
+                    disabled={escenarioB}
+                    value={condiciones.porcentaje}
                     onChange={(e) => setPorcentaje(Number(e.target.value) as 70 | 100)}
                   >
                     <option value={100}>100% del saldo</option>
@@ -368,7 +408,8 @@ function FormularioDinamico({
                     className="text-base tabular-nums"
                     id="cuota-dinamica"
                     inputMode="numeric"
-                    value={milesInputValue(cuota)}
+                    disabled={escenarioB}
+                    value={milesInputValue(escenarioB ? String(condiciones.cuotaMensual) : cuota)}
                     onChange={(e) => {
                       const parsed = parseMiles(e.target.value);
                       setCuota(parsed === "" ? "" : String(parsed));
@@ -381,7 +422,7 @@ function FormularioDinamico({
                     id="periodos-dinamicos"
                     type="number"
                     min="1"
-                    max={p.maxPeriodos}
+                    max={escenarioB ? 36 : p.maxPeriodos}
                     step="1"
                     value={periodos}
                     onChange={(e) => setPeriodos(e.target.value)}
@@ -404,11 +445,13 @@ function FormularioDinamico({
                     id="fecha-entrega"
                     type="date"
                     min={ultimaFecha}
+                    disabled={escenarioB}
                     value={entregaEfectiva}
                     onChange={(e) => setEntrega(e.target.value)}
                   />
                   <button
                     type="button"
+                    disabled={escenarioB}
                     onClick={() => setEntrega("")}
                     className="text-xs underline focus-visible:outline-2"
                   >
@@ -418,10 +461,13 @@ function FormularioDinamico({
               </div>
               <p className="text-sm">
                 <strong>{fmtNum(p.tasaMensual * 100)}% mes vencido</strong> · configurable por el
-                administrador. Hasta 12 mensualidades no generan intereses; desde 13 meses aplica
-                esa tasa. Pagos al cierre del período mensual, desde la separación.
+                administrador.{" "}
+                {escenarioB
+                  ? "Hasta 24 mensualidades sin intereses; de 25 a 36 meses la tasa aplica desde la primera cuota sobre el saldo."
+                  : "Hasta 12 mensualidades sin intereses; desde 13 meses aplica esa tasa."}{" "}
+                Pagos al cierre del período mensual.
               </p>
-              {porcentaje === 70 && (
+              {condiciones.porcentaje === 70 && (
                 <p className="text-sm text-muted-foreground">
                   El 30% del saldo se reserva sin intereses y se paga a la entrega. Los abonos se
                   aplican a la parte financiada.
@@ -431,7 +477,8 @@ function FormularioDinamico({
                 <input
                   type="checkbox"
                   className="mt-0.5 size-5 shrink-0 accent-[#0e2a47]"
-                  checked={interesesHastaEntrega}
+                  disabled={escenarioB}
+                  checked={!escenarioB && interesesHastaEntrega}
                   onChange={(e) => setInteresesHastaEntrega(e.target.checked)}
                 />
                 <span>

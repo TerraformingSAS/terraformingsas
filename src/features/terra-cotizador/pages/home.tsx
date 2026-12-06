@@ -1,3 +1,9 @@
+import { EscenarioTabs } from "../components/escenario-tabs";
+import {
+  cuotaInicialEscenarioB,
+  textoEscenarioB,
+  type EscenarioCotizacion,
+} from "../lib/escenarios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -81,6 +87,7 @@ export function HomePage() {
   const [nombre, setNombre] = useState("");
   const [cc, setCc] = useState("");
   const [email, setEmail] = useState("");
+  const [escenario, setEscenario] = useState<EscenarioCotizacion>("A");
   const [porcentaje, setPorcentaje] = useState<PorcentajeFinanciacion>(70);
   const [meses, setMeses] = useState<PlanMeses>(12);
   const [intentado, setIntentado] = useState(false);
@@ -117,11 +124,20 @@ export function HomePage() {
     }
   }, [lotes, seleccion]);
   const finOpts = {
+    escenario,
+    cuotaInicialCop: cuotaInicialEscenarioB(),
     separacionCop: parametros.separacionCop,
     tasaMensual: parametros.tasaMensual,
     planesMeses: parametros.planesMeses,
   };
-  const plan = lote ? calcularFinanciacion(lote.valorPreventa, porcentaje, meses, finOpts) : null;
+  let plan: PlanFinanciacion | null = null;
+  let errorPlan = "";
+  try {
+    if (lote) plan = calcularFinanciacion(lote.valorPreventa, porcentaje, meses, finOpts);
+  } catch (error) {
+    errorPlan =
+      error instanceof Error ? error.message : "Revisa el precio y las condiciones del lote.";
+  }
   const porcentajesUi = (parametros.porcentajes.filter(esPorcentaje) as PorcentajeFinanciacion[])
     .length
     ? (parametros.porcentajes.filter(esPorcentaje) as PorcentajeFinanciacion[])
@@ -131,6 +147,7 @@ export function HomePage() {
     : [...PLANES_MESES];
 
   const errores = {
+    plan: errorPlan,
     vendedor: vendedor ? "" : "No se pudo identificar al vendedor con tu inicio de sesión.",
     lote: !lote
       ? "Selecciona un lote."
@@ -191,7 +208,9 @@ export function HomePage() {
       cc: cleanCC(cc),
       email: email.trim(),
       referido: referido.trim(),
-      porcentaje,
+      escenario,
+      cuotaInicial: planElegido.separacion,
+      porcentaje: planElegido.porcentaje,
       cuotas: meses,
       valorPreventa: lote.valorPreventa,
       fecha: fecha.toISOString(),
@@ -208,6 +227,7 @@ export function HomePage() {
     setCc("");
     setEmail("");
     setReferido("");
+    setEscenario("A");
     setPorcentaje(70);
     setMeses(12);
     setExcelError("");
@@ -382,6 +402,18 @@ export function HomePage() {
                 {errores.contacto}
               </p>
             )}
+            <EscenarioTabs value={escenario} onChange={setEscenario} />
+            {errorPlan && (
+              <p role="alert" className="text-sm text-destructive">
+                {errorPlan}
+              </p>
+            )}
+            {escenario === "B" && (
+              <p className="text-sm text-muted-foreground">
+                Cuota inicial: {fmtCOP(cuotaInicialEscenarioB())}.{" "}
+                {textoEscenarioB(parametros.tasaMensual)}
+              </p>
+            )}
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">Financiación</legend>
               <div
@@ -389,14 +421,14 @@ export function HomePage() {
                 role="radiogroup"
                 aria-label="Porcentaje a financiar"
               >
-                {porcentajesUi.map((p) => (
+                {(escenario === "B" ? [100] : porcentajesUi).map((p) => (
                   <button
                     key={p}
                     type="button"
                     role="radio"
-                    aria-checked={porcentaje === p}
+                    aria-checked={(escenario === "B" ? 100 : porcentaje) === p}
                     onClick={() => {
-                      setPorcentaje(p);
+                      setPorcentaje(p as PorcentajeFinanciacion);
                       trackTerraEvent("select_financing_plan", {
                         plan: `${p}%`,
                         months: meses,
@@ -405,7 +437,7 @@ export function HomePage() {
                     }}
                     className={cn(
                       "rounded-lg border px-3 py-2 text-sm font-semibold",
-                      porcentaje === p
+                      (escenario === "B" ? 100 : porcentaje) === p
                         ? "border-[#f7941d] bg-[#fff8ef] text-[#0e2a47]"
                         : "border-border bg-background",
                     )}
@@ -415,7 +447,7 @@ export function HomePage() {
                 ))}
               </div>
               <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Plazo">
-                {planesUi.map((m) => (
+                {(escenario === "B" ? [...PLANES_MESES] : planesUi).map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -693,12 +725,20 @@ function LoteResumen({ lote, plan }: { lote: Lote | null; plan: PlanFinanciacion
           </p>
         </div>
         <div className="flex items-baseline justify-between gap-3 px-4 py-2.5 sm:block sm:py-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em]">Separación</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em]">
+            {plan.escenario === "B" ? "Cuota inicial" : "Separación"}
+          </p>
           <p className="text-lg font-bold leading-tight tabular-nums text-green-800 sm:text-xl dark:text-green-400">
             {fmtCOP(plan.separacion)}
           </p>
         </div>
       </div>
+      {plan.escenario === "B" && (
+        <p className="px-4 py-2 text-sm font-semibold">
+          Escenario B · intereses: {fmtCOP(plan.interesesTotales ?? 0)} · total:{" "}
+          {fmtCOP(plan.totalPagar ?? 0)}
+        </p>
+      )}
       <dl className="divide-y divide-border px-4 text-[13px]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
           <dt>Valor comercial</dt>
@@ -736,6 +776,9 @@ function LoteResumen({ lote, plan }: { lote: Lote | null; plan: PlanFinanciacion
             >
               <dt className="text-xs">{e.meses} meses</dt>
               <dd className="font-semibold tabular-nums">{fmtCOP(e.valor)}</dd>
+              {e.contraEntrega !== undefined && (
+                <dd className="text-xs">Entrega: {fmtCOP(e.contraEntrega)}</dd>
+              )}
             </div>
           ))}
         </dl>
@@ -763,6 +806,8 @@ async function enviarAMercadeo(c: Cotizacion): Promise<boolean> {
         cc: c.cc,
         email: c.email,
         referido: c.referido,
+        escenario: c.plan.escenario ?? "A",
+        cuotaInicial: c.plan.separacion,
         cuotas: c.plan.meses,
         porcentaje: c.plan.porcentaje,
         codigo: c.codigo,
@@ -923,7 +968,7 @@ function QuoteDocument({
         </div>
         <div className="rounded-lg border border-[#f6d7a8] bg-[#fff8ef] px-4 py-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#c56a00]">
-            Separación
+            {p.escenario === "B" ? "Cuota inicial · Escenario B" : "Separación · Escenario A"}
           </p>
           <p className="text-2xl font-extrabold leading-tight text-[#0e2a47]">
             {fmtCOP(p.separacion)}
@@ -957,7 +1002,11 @@ function QuoteDocument({
             {fmtCOP(p.saldoContraEntrega)}
           </p>
           <p className="text-[10px] text-[#263746]">
-            {p.porcentaje === 100 ? "Sin saldo restante" : "30% del saldo"}
+            {p.escenario === "B"
+              ? "Saldo después de las mensualidades"
+              : p.porcentaje === 100
+                ? "Sin saldo restante"
+                : "30% del saldo"}
           </p>
         </div>
       </div>
@@ -978,13 +1027,22 @@ function QuoteDocument({
               {e.meses} meses{e.meses === p.meses ? " · elegido" : ""}
             </p>
             <p className={cn("text-xl font-bold", INK)}>{fmtCOP(e.valor)}</p>
-            {e.meses !== 12 && (
+            {e.contraEntrega !== undefined && (
+              <p className="mt-1 text-[11px]">A la entrega: {fmtCOP(e.contraEntrega)}</p>
+            )}
+            {p.escenario !== "B" && e.meses !== 12 && (
               <p className="text-[11px] leading-snug text-[#4b5563]">{parametros.msgCuotaExtra}</p>
             )}
           </div>
         ))}
       </div>
 
+      {p.escenario === "B" && (
+        <p className="mt-2 text-xs font-semibold">
+          Intereses totales: {fmtCOP(p.interesesTotales ?? 0)} · Total proyectado:{" "}
+          {fmtCOP(p.totalPagar ?? 0)}. {textoEscenarioB(p.tasaMensual ?? parametros.tasaMensual)}
+        </p>
+      )}
       {/* Especificaciones */}
       <div className="mt-3 grid grid-cols-4 gap-3 rounded-lg bg-[#f6f7f5] px-4 py-2 text-[11px]">
         <div>
@@ -1021,10 +1079,16 @@ function QuoteDocument({
           {fmtCOP(p.separacion)}.
         </li>
         <li>
-          El saldo es el valor de preventa menos la separación. Se financia el {p.porcentaje}% de
-          ese saldo; el resto queda contra entrega.
+          {p.escenario === "B" ? (
+            "El saldo es el precio menos la cuota inicial. Las mensualidades cubren primero intereses, si aplican, y luego capital. El saldo pendiente se paga a la entrega; la última cuota se ajusta si la deuda es menor a $1.500.000."
+          ) : (
+            <>
+              El saldo es el valor de preventa menos la separación. Se financia el {p.porcentaje}%
+              de ese saldo; el resto queda contra entrega.
+            </>
+          )}
         </li>
-        <li>{parametros.msgCuotasValorizacion}</li>
+        {p.escenario !== "B" && <li>{parametros.msgCuotasValorizacion}</li>}
         <li>{parametros.msgNoReserva}</li>
       </ul>
 

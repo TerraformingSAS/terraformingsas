@@ -207,3 +207,61 @@ test("fallo al guardar no devuelve una cotización emitida ni envía correos", a
   assert.equal((await response.json()).cotizacion, undefined);
   assert.equal(t.sends(), 0);
 });
+
+test("B: servidor recalcula, guarda y reabre el escenario sin aceptar importes manipulados", async () => {
+  const t = setup({ ahora: () => "2026-12-06T12:00:00Z" });
+  const b = {
+    ...body,
+    condiciones: {
+      ...condiciones,
+      escenario: "B",
+      fechaOferta: "2026-12-06",
+      separacion: 10_000_000,
+      cuotaMensual: 1_500_000,
+      periodos: 36,
+      fechaEntrega: "2029-11-30",
+    },
+    plan: { pagoFinal: 0 },
+  };
+  const response = await t.h.cotizaciones(req("POST", b));
+  assert.equal(response.status, 201);
+  const { cotizacion: c } = await response.json();
+  assert.equal(c.condiciones.escenario, "B");
+  assert.equal(c.plan.filas[0].interes, 1_166_265);
+  assert.ok(c.plan.pagoFinal > 0);
+  const saved = await (await t.h.cotizaciones(req("GET", undefined, "?id=" + c.id))).json();
+  assert.deepEqual(saved.cotizacion, c);
+  for (const patch of [
+    { separacion: 5_000_000 },
+    { cuotaMensual: 1 },
+    { porcentaje: 70 },
+    { periodos: 37 },
+    { escenario: "C" },
+  ]) {
+    const result = await t.h.cotizaciones(
+      req("POST", { ...b, condiciones: { ...b.condiciones, ...patch } }),
+    );
+    assert.equal(result.status, 400);
+  }
+  assert.equal(t.sends(), 0);
+});
+test("B: enero exige 15 millones y rechaza ofertas vencidas de diciembre", async () => {
+  const t = setup({ ahora: () => "2027-01-01T05:00:00Z" });
+  const b = {
+    ...body,
+    condiciones: {
+      ...condiciones,
+      escenario: "B",
+      fechaOferta: "2026-12-31",
+      separacion: 10_000_000,
+      cuotaMensual: 1_500_000,
+    },
+  };
+  assert.equal((await t.h.cotizaciones(req("POST", b))).status, 409);
+  b.condiciones.fechaOferta = "2027-01-01";
+  assert.equal((await t.h.cotizaciones(req("POST", b))).status, 400);
+  b.condiciones.separacion = 15_000_000;
+  const result = await t.h.cotizaciones(req("POST", b));
+  assert.equal(result.status, 201);
+  assert.equal((await result.json()).cotizacion.plan.interesesTotales, 0);
+});

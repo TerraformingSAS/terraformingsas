@@ -1,3 +1,7 @@
+import {
+  cuotaInicialEscenarioB,
+  esEscenario,
+} from "../../../features/terra-cotizador/lib/escenarios.js";
 // POST /api/cotizaciones/enviar  — al descargar, no al generar.
 import { graph } from "./graph.js";
 import { env } from "./env.js";
@@ -21,6 +25,9 @@ import { isQuoteBlocked } from "../../../lib/terra/quote-status.js";
 import { leerParametros } from "./parametros.js";
 
 type Body = {
+  codigo?: unknown;
+  escenario?: unknown;
+  cuotaInicial?: unknown;
   id?: unknown;
   nombre?: unknown;
   cc?: unknown;
@@ -57,7 +64,10 @@ export async function POST(req: Request): Promise<Response> {
     const cuotas = Number(body.cuotas);
     const porcentaje = Number(body.porcentaje);
     const fecha = new Date(String(body.fecha ?? ""));
+    const escenario = body.escenario ?? "A";
     if (
+      !esEscenario(escenario) ||
+      (escenario === "B" && porcentaje !== 100) ||
       !id ||
       nombre.length < 3 ||
       !esPlanMeses(cuotas) ||
@@ -67,6 +77,11 @@ export async function POST(req: Request): Promise<Response> {
       return Response.json({ ok: false, error: "La cotización está incompleta." }, { status: 400 });
     }
 
+    if (escenario === "B" && body.cuotaInicial !== cuotaInicialEscenarioB())
+      return Response.json(
+        { ok: false, error: "La cuota inicial vigente cambió. Genera una nueva cotización." },
+        { status: 409 },
+      );
     const { parametros } = await leerParametros();
     const { lotes } = await filasDePrecios();
     const lote = lotes.map(toLote).find((l) => l?.id === id) ?? null;
@@ -85,6 +100,8 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     const plan = calcularFinanciacion(lote.valorPreventa, porcentaje, cuotas, {
+      escenario,
+      cuotaInicialCop: escenario === "B" ? cuotaInicialEscenarioB() : undefined,
       separacionCop: parametros.separacionCop,
       tasaMensual: parametros.tasaMensual,
       planesMeses: parametros.planesMeses,
@@ -104,6 +121,10 @@ export async function POST(req: Request): Promise<Response> {
           body: {
             contentType: "HTML",
             content: correoHtml({
+              escenario,
+              intereses:
+                plan.interesesTotales === undefined ? undefined : fmtCOP(plan.interesesTotales),
+              total: plan.totalPagar === undefined ? undefined : fmtCOP(plan.totalPagar),
               codigo: asunto,
               nombre,
               cc,
@@ -183,6 +204,9 @@ function correoHtml(d: {
   codigo: string;
   nombre: string;
   cc: string;
+  escenario: "A" | "B";
+  intereses?: string;
+  total?: string;
   email: string;
   referido: string;
   vendedor: string;
@@ -210,6 +234,7 @@ function correoHtml(d: {
 <p style="margin:0 0 8px;font-size:13px;color:#263746">Cotización descargada</p>
 <p style="margin:0 0 16px;font-size:16px;font-weight:700;color:#0e2a47">${esc(d.codigo)}</p>
 <table role="presentation" width="100%" style="border-collapse:collapse;font-size:14px">
+${fila("Escenario", d.escenario)}
 ${fila("Cliente", d.nombre)}
 ${d.cc ? fila("Cédula", d.cc) : ""}
 ${d.email ? fila("Correo", d.email) : ""}
@@ -219,10 +244,12 @@ ${fila("Lote", `${d.lote} · ${d.area} m²`)}
 ${fila("Etapa", d.etapa)}
 ${fila("Valor preventa", d.valor)}
 ${fila("Descuento", d.descuento)}
-${fila("Separación", d.separacion)}
+${fila(d.escenario === "B" ? "Cuota inicial" : "Separación", d.separacion)}
 ${fila("A financiar", `${d.porcentaje}% · ${d.financiar}`)}
 ${fila("Cuotas", `${d.cuotas} × ${d.cuota}`)}
 ${fila("Contra entrega", d.contraEntrega)}
+${d.intereses ? fila("Intereses totales", d.intereses) : ""}
+${d.total ? fila("Total proyectado", d.total) : ""}
 ${fila("Generada", d.fecha)}
 ${fila("Vigencia", `${d.vigenciaDias} días calendario`)}
 </table>
