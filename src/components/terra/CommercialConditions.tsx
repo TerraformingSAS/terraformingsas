@@ -2,7 +2,13 @@ import { Reveal } from "@/components/Reveal";
 import { TerraKicker, TerraPrimaryLink } from "@/components/terra/primitives";
 import { trackTerraEvent } from "@/lib/terra/analytics";
 import { persistFinancingPlan, readFinancingPlan } from "@/lib/terra/campaign";
-import { TERRA_FINANCING, TERRA_PROJECT, formatCopMillions } from "@/lib/terra/commercial";
+import {
+  TERRA_FINANCING,
+  TERRA_PROJECT,
+  TERRA_PUBLIC_FINANCING,
+  formatCop,
+  formatCopMillions,
+} from "@/lib/terra/commercial";
 import { useEffect, useState } from "react";
 
 const STEPS = [
@@ -19,7 +25,7 @@ const STEPS = [
   },
   {
     n: "04",
-    title: "Conoce separación y financiación",
+    title: "Conoce la cuota inicial y la financiación",
     text: "Un asesor te comparte las condiciones vigentes.",
   },
 ] as const;
@@ -42,32 +48,31 @@ export function CommercialConditions() {
             Condiciones vigentes para conocer y cotizar
           </h2>
           <p className="mt-4 max-w-2xl text-white/80">
-            Las cifras de separación y financiación corresponden a los parámetros actuales del
-            cotizador. Consulta tu caso particular antes de tomar una decisión.
+            {TERRA_PUBLIC_FINANCING.initialPaymentNote} {TERRA_PUBLIC_FINANCING.balanceNote}
           </p>
         </Reveal>
 
         <div className="mt-10 grid gap-6 sm:grid-cols-3">
           <div className="border-t border-brand-orange pt-5">
             <p className="font-display text-4xl font-bold sm:text-5xl">
-              {formatCopMillions(TERRA_FINANCING.separacionCop).replace(" millones", "")}
+              {formatCopMillions(TERRA_PUBLIC_FINANCING.cuotaInicialCop).replace(" millones", "")}
             </p>
             <p className="mt-1 text-sm uppercase tracking-[0.16em] text-brand-orange">millones</p>
-            <p className="mt-3 text-sm text-white/80">Separación anunciada.</p>
+            <p className="mt-3 text-sm text-white/80">Cuota inicial.</p>
           </div>
           <div className="border-t border-white/20 pt-5">
             <p className="font-display text-4xl font-bold sm:text-5xl">
-              {TERRA_FINANCING.financedPercent}%
+              {TERRA_PUBLIC_FINANCING.mesesSinIntereses} meses
+            </p>
+            <p className="mt-3 text-sm text-white/80">Hasta 24 meses sin intereses.</p>
+          </div>
+          <div className="border-t border-white/20 pt-5">
+            <p className="font-display text-4xl font-bold sm:text-5xl">
+              {formatCop(TERRA_PUBLIC_FINANCING.cuotaMensualCop)}
             </p>
             <p className="mt-3 text-sm text-white/80">
-              Porción financiable según las condiciones comerciales.
+              Cuotas desde. El saldo pendiente se paga a la entrega.
             </p>
-          </div>
-          <div className="border-t border-white/20 pt-5">
-            <p className="font-display text-4xl font-bold sm:text-5xl">
-              {TERRA_FINANCING.deliveryPercent}%
-            </p>
-            <p className="mt-3 text-sm text-white/80">Saldo contemplado para la entrega.</p>
           </div>
         </div>
 
@@ -88,7 +93,7 @@ export function CommercialConditions() {
           <div>
             <p className="text-sm font-medium text-white/80">Plazos de financiación vigentes</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {TERRA_FINANCING.plansMonths.map((months) => {
+              {TERRA_PUBLIC_FINANCING.plansMonths.map((months) => {
                 const value = `${months} meses`;
                 const selected = plan === value;
                 return (
@@ -113,8 +118,7 @@ export function CommercialConditions() {
               })}
             </div>
             <p className="mt-4 text-sm leading-relaxed text-white/70">
-              12, 24 y 36 meses, según las reglas del cotizador. Las cuotas se calculan sobre el
-              lote y el valor vigentes; no se publican montos genéricos.
+              {TERRA_PUBLIC_FINANCING.balanceNote}
             </p>
             <TerraPrimaryLink
               href={TERRA_PROJECT.explorerPath}

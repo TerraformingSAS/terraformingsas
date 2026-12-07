@@ -136,9 +136,13 @@ export function TerraMapa() {
       const handle = await mountTerrain(canvas, terrain, (id) => {
         setSelectedId(id);
         const lot = lotsRef.current.find((item) => item.id === id);
-        if (lot) trackTerraEvent("select_lot", {
-          lot_id: lot.id, manzana: lot.manzana, status: lot.estado ?? "", location: "mapa",
-        });
+        if (lot)
+          trackTerraEvent("select_lot", {
+            lot_id: lot.id,
+            manzana: lot.manzana,
+            status: lot.estado ?? "",
+            location: "mapa",
+          });
         const url = new URL(window.location.href);
         url.searchParams.set("lote", id);
         window.history.replaceState(null, "", url);
@@ -292,7 +296,7 @@ export function TerraMapa() {
                 </div>
               </dl>
               <p className="mapa-size-note">
-                Consulta las condiciones vigentes de separación y financiación en tu cotización.
+                Consulta las condiciones vigentes de cuota inicial y financiación en tu cotización.
               </p>
               <div className="mapa-selection-actions">
                 <a
