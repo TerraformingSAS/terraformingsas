@@ -71,7 +71,7 @@ export function LandingHero() {
             Calcula tu cuota
           </button>
           <a
-            href="/terra/mapa"
+            href="/terra/estado"
             onClick={() => trackTerraEvent("explore_lots", { location: "hero_mapa" })}
             className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/40 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
           >
