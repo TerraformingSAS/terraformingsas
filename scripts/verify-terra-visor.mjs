@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const folder = join(root, "public", "terra", "estado");
 const files = {
-  "index.html": "c5ce5cd914081f88cd9c3d889ada311e38a683f1e3f99d298e81de4db762a6da",
+  "index.html": "60570dbcd636b582d11d688f4c3a97218309fe681c5f00a646f7554407ce98c2",
   "estilos.css": "61a2d377296d479ed34fea1f745c6f4dcd3558fff0a492ac862a37982a423c76",
   "header.js": "633deb77c2e2356dc4942eb4c023574fd843becc4c91c9ad4f5c9c832e646001",
   "app.js": "e4f33e37836958814304d4a85f9c97842e068247004704ea4b0e7cd409845bf2",

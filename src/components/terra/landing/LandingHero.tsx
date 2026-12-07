@@ -1,6 +1,12 @@
 import aerialImg from "@/assets/terra/render-encabezado.webp";
 import { trackTerraEvent } from "@/lib/terra/analytics";
-import { TERRA_FINANCING, TERRA_PROJECT } from "@/lib/terra/commercial";
+import {
+  TERRA_FINANCING,
+  TERRA_PROJECT,
+  TERRA_PUBLIC_FINANCING,
+  formatCop,
+  formatCopMillions,
+} from "@/lib/terra/commercial";
 import { terraWhatsAppUrl } from "@/lib/terra/contact";
 import { openPublicSimulator } from "@/components/terra/landing/links";
 
@@ -37,15 +43,19 @@ export function LandingHero() {
         {TERRA_FINANCING.showPublicOffer ? (
           <dl className="motion-safe:animate-[terra-hero-rise_0.7s_ease_0.24s_both] mt-8 grid max-w-2xl grid-cols-1 sm:grid-cols-3 gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
             <div>
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">Cuota inicial</dt>
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">
+                Cuota inicial
+              </dt>
               <dd className="mt-1 font-display text-lg font-bold sm:text-2xl">
-                $10 millones
+                {formatCopMillions(TERRA_PUBLIC_FINANCING.cuotaInicialCop)}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">Sin intereses</dt>
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">
+                Sin intereses
+              </dt>
               <dd className="mt-1 font-display text-lg font-bold sm:text-2xl">
-                Hasta 24 meses
+                Hasta {TERRA_PUBLIC_FINANCING.mesesSinIntereses} meses
               </dd>
             </div>
             <div>
@@ -53,7 +63,7 @@ export function LandingHero() {
                 Cuotas desde
               </dt>
               <dd className="mt-1 font-display text-lg font-bold sm:text-2xl">
-                $1.500.000
+                {formatCop(TERRA_PUBLIC_FINANCING.cuotaMensualCop)}
               </dd>
             </div>
           </dl>
@@ -88,8 +98,8 @@ export function LandingHero() {
           </a>
         </div>
         <p className="mt-4 max-w-lg text-[11px] leading-relaxed text-white/65">
-          Renders ilustrativos. Condiciones sujetas a la vigencia comercial y a la disponibilidad
-          del lote.
+          {TERRA_PUBLIC_FINANCING.initialPaymentNote} {TERRA_PUBLIC_FINANCING.balanceNote}
+          Renders ilustrativos. Condiciones sujetas a disponibilidad del lote.
         </p>
       </div>
     </section>

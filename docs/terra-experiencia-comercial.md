@@ -24,7 +24,7 @@ Rediseño de `/terra` y `/terra/estado` como sitio oficial del proyecto, conserv
 
 ## Condiciones comerciales (corte 3 nov 2026, America/Bogota)
 
-- La separación de $5 millones y el 70/30 se muestran porque coinciden con el cotizador vigente.
+- La oferta pública corresponde al escenario B: cuota inicial de $10 millones en diciembre de 2026 ($15 millones después), cuotas desde $1.500.000 y hasta 24 meses sin intereses. El saldo pendiente se paga a la entrega; de 25 a 36 meses se aplica la tasa vigente desde la primera cuota. El escenario A se conserva como alternativa interna.
 - Los descuentos originales asociados al 31 de octubre de 2026 **no** se publican como vigentes.
 - El pago de cuota inicial previsto al 15 de noviembre no se usa como urgencia de marketing.
 

@@ -6,7 +6,12 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { TERRA_FINANCING, TERRA_PROJECT, formatCopMillions } from "@/lib/terra/commercial";
+import {
+  TERRA_FINANCING,
+  TERRA_PROJECT,
+  TERRA_PUBLIC_FINANCING,
+  formatCop,
+} from "@/lib/terra/commercial";
 
 const FAQ = [
   {
@@ -24,12 +29,12 @@ const FAQ = [
   {
     q: "¿Cuál es la forma de pago?",
     a: TERRA_FINANCING.showPublicOffer
-      ? `La separación anunciada es de ${formatCopMillions(TERRA_FINANCING.separacionCop)}. El esquema vigente contempla financiar el ${TERRA_FINANCING.financedPercent}% y destinar el ${TERRA_FINANCING.deliveryPercent}% restante a la entrega, según las condiciones de tu cotización.`
+      ? `${TERRA_PUBLIC_FINANCING.initialPaymentNote} Cuotas desde ${formatCop(TERRA_PUBLIC_FINANCING.cuotaMensualCop)} y hasta ${TERRA_PUBLIC_FINANCING.mesesSinIntereses} meses sin intereses. El saldo pendiente se paga a la entrega.`
       : "Las condiciones de pago se confirman en la cotización personalizada.",
   },
   {
     q: "¿Qué condiciones de financiación existen?",
-    a: "El cotizador contempla plazos de 12, 24 y 36 meses. Las cuotas se calculan con las reglas vigentes del lote seleccionado. En 24 y 36 meses se aplica el factor mensual configurado en el cotizador.",
+    a: TERRA_PUBLIC_FINANCING.balanceNote,
   },
   {
     q: "¿Cuál es el cronograma?",

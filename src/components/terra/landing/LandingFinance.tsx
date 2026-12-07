@@ -3,37 +3,38 @@ import { trackTerraEvent } from "@/lib/terra/analytics";
 import { persistFinancingPlan, readFinancingPlan, readSelectedLot } from "@/lib/terra/campaign";
 import {
   TERRA_FINANCING,
+  TERRA_PUBLIC_FINANCING,
   TERRA_LOT_TYPES,
   formatCop,
-  formatCopMillions,
 } from "@/lib/terra/commercial";
 import { normalizeLotId } from "@/lib/terra/lots";
 import { useEffect, useState } from "react";
 
 const BENEFITS = [
   {
-    title: "Separación publicada",
-    text: `Apartas con ${formatCopMillions(TERRA_FINANCING.separacionCop)}, según las condiciones vigentes.`,
+    title: "Cuota inicial",
+    text: TERRA_PUBLIC_FINANCING.initialPaymentNote,
   },
   {
-    title: "Alternativa 70 / 30",
-    text: `Se contempla financiar el ${TERRA_FINANCING.financedPercent}% y dejar el ${TERRA_FINANCING.deliveryPercent}% para la entrega.`,
+    title: "Hasta 24 meses sin intereses",
+    text: `Cuotas desde ${formatCop(TERRA_PUBLIC_FINANCING.cuotaMensualCop)}. El saldo pendiente se paga a la entrega.`,
   },
   {
     title: "Plazos del cotizador",
-    text: `Los planes publicados son de ${TERRA_FINANCING.plansMonths.join(", ")} meses. La cuota se confirma en el cotizador.`,
+    text: TERRA_PUBLIC_FINANCING.balanceNote,
   },
 ] as const;
 
 export function LandingFinance() {
-  const [months, setMonths] = useState<string>(String(TERRA_FINANCING.plansMonths[0]));
+  const [months, setMonths] = useState<string>(String(TERRA_PUBLIC_FINANCING.plansMonths[0]));
   const [typeIndex, setTypeIndex] = useState(0);
   const [lotId, setLotId] = useState("");
   const type = TERRA_LOT_TYPES[typeIndex];
 
   useEffect(() => {
     const stored = readFinancingPlan(window.sessionStorage);
-    if (TERRA_FINANCING.plansMonths.some((plan) => String(plan) === stored)) setMonths(stored);
+    if (TERRA_PUBLIC_FINANCING.plansMonths.some((plan) => String(plan) === stored))
+      setMonths(stored);
     setLotId(normalizeLotId(readSelectedLot(window.sessionStorage)));
   }, []);
 
@@ -104,7 +105,7 @@ export function LandingFinance() {
           </p>
 
           <div className="mt-6 grid grid-cols-3 gap-2">
-            {TERRA_FINANCING.plansMonths.map((plan) => {
+            {TERRA_PUBLIC_FINANCING.plansMonths.map((plan) => {
               const value = String(plan);
               const active = months === value;
               return (

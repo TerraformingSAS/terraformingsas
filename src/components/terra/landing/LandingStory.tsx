@@ -4,7 +4,7 @@ import blocksImg from "@/assets/terra/render-manzanas.webp";
 import roadsImg from "@/assets/terra/render-vias.webp";
 import { LandingTimeline } from "@/components/terra/landing/LandingTimeline";
 import { trackTerraEvent } from "@/lib/terra/analytics";
-import { TERRA_PROJECT } from "@/lib/terra/commercial";
+import { TERRA_PROJECT, TERRA_PUBLIC_FINANCING } from "@/lib/terra/commercial";
 import {
   Accordion,
   AccordionContent,
@@ -44,11 +44,11 @@ const FAQ = [
   },
   {
     q: "¿La cuota se calcula en esta página?",
-    a: "No. Aquí ves la estructura comercial publicada. La cuota del lote se calcula en el cotizador existente.",
+    a: "Puedes abrir el simulador público para consultar la cuota inicial, las mensualidades y el saldo a la entrega del lote que elijas.",
   },
   {
     q: "¿Qué plazos existen?",
-    a: "El cotizador contempla 12, 24 y 36 meses, con las reglas vigentes del lote seleccionado.",
+    a: `Hasta ${TERRA_PUBLIC_FINANCING.mesesSinIntereses} meses sin intereses. ${TERRA_PUBLIC_FINANCING.balanceNote}`,
   },
   {
     q: "¿En qué estado está el proyecto?",

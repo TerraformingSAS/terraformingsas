@@ -1,4 +1,9 @@
 import {
+  CUOTA_ESCENARIO_B,
+  MESES_SIN_INTERES_B,
+  cuotaInicialEscenarioB,
+} from "../../features/terra-cotizador/lib/escenarios.ts";
+import {
   PLANES_MESES,
   PORCENTAJES,
   SEPARACION_COP,
@@ -176,3 +181,17 @@ export const TERRA_TIMELINE = [
 ] as const;
 
 export const TERRA_TIMELINE_HORIZON_MONTHS = 36;
+
+/** Oferta pública del escenario B; comparte importes y vigencia con el simulador. */
+export const TERRA_PUBLIC_FINANCING = {
+  get cuotaInicialCop() {
+    return cuotaInicialEscenarioB();
+  },
+  cuotaMensualCop: CUOTA_ESCENARIO_B,
+  mesesSinIntereses: MESES_SIN_INTERES_B,
+  plansMonths: [12, 24, 36] as const,
+  initialPaymentNote:
+    "Cuota inicial de $10 millones durante diciembre de 2026; después, $15 millones.",
+  balanceNote:
+    "El saldo pendiente se paga a la entrega. De 25 a 36 meses se aplica la tasa mensual vigente sobre el saldo desde la primera cuota.",
+};
