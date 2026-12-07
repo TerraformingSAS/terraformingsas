@@ -1,6 +1,6 @@
 import aerialImg from "@/assets/terra/render-encabezado.webp";
 import { trackTerraEvent } from "@/lib/terra/analytics";
-import { TERRA_FINANCING, TERRA_PROJECT, formatCopMillions } from "@/lib/terra/commercial";
+import { TERRA_FINANCING, TERRA_PROJECT } from "@/lib/terra/commercial";
 import { terraWhatsAppUrl } from "@/lib/terra/contact";
 import { openPublicSimulator } from "@/components/terra/landing/links";
 
@@ -35,25 +35,25 @@ export function LandingHero() {
         </p>
 
         {TERRA_FINANCING.showPublicOffer ? (
-          <dl className="motion-safe:animate-[terra-hero-rise_0.7s_ease_0.24s_both] mt-8 grid max-w-xl grid-cols-3 gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
+          <dl className="motion-safe:animate-[terra-hero-rise_0.7s_ease_0.24s_both] mt-8 grid max-w-2xl grid-cols-1 sm:grid-cols-3 gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
             <div>
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">Separación</dt>
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">Cuota inicial</dt>
               <dd className="mt-1 font-display text-lg font-bold sm:text-2xl">
-                {formatCopMillions(TERRA_FINANCING.separacionCop)}
+                $10 millones
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">Financiable</dt>
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">Sin intereses</dt>
               <dd className="mt-1 font-display text-lg font-bold sm:text-2xl">
-                {TERRA_FINANCING.financedPercent}%
+                Hasta 24 meses
               </dd>
             </div>
             <div>
               <dt className="text-[10px] uppercase tracking-[0.16em] text-white/70">
-                A la entrega
+                Cuotas desde
               </dt>
               <dd className="mt-1 font-display text-lg font-bold sm:text-2xl">
-                {TERRA_FINANCING.deliveryPercent}%
+                $1.500.000
               </dd>
             </div>
           </dl>
@@ -71,11 +71,11 @@ export function LandingHero() {
             Calcula tu cuota
           </button>
           <a
-            href="#contacto"
-            onClick={() => trackTerraEvent("view_quote", { location: "hero_lote" })}
+            href="/terra/mapa"
+            onClick={() => trackTerraEvent("explore_lots", { location: "hero_mapa" })}
             className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/40 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
           >
-            Cotiza tu lote
+            Ver mapa
           </a>
           <a
             href={terraWhatsAppUrl()}
